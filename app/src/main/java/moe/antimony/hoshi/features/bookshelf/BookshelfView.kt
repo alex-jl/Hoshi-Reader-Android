@@ -370,7 +370,7 @@ fun BookshelfView(
         },
         onBookmeterCandidate = {
             bookmeterCandidate = it
-            bookmeterTextState.replaceTextAndSelectStart(it.metadata.bookmeterId?.let(BookmeterLink::url).orEmpty())
+            bookmeterTextState.replaceTextAndSelectStart(it.metadata.bookmeterId.orEmpty())
         },
         onOpenBookmeter = { entry ->
             entry.metadata.bookmeterId?.let { context.openPopupExternalLink(BookmeterLink.url(it)) }
@@ -572,7 +572,10 @@ fun BookshelfView(
                 OutlinedTextField(
                     state = bookmeterTextState,
                     label = { Text(stringResource(R.string.bookshelf_bookmeter_url_label)) },
-                    placeholder = { Text(BookmeterLink.url("12345678")) },
+                    placeholder = { Text("12345678") },
+                    inputTransformation = {
+                        BookmeterLink.editTextId(asCharSequence().toString())?.let { replace(0, length, it) }
+                    },
                     supportingText = {
                         Text(
                             stringResource(

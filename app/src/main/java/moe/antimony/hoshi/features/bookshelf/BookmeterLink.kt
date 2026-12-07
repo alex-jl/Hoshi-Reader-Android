@@ -27,6 +27,10 @@ internal object BookmeterLink {
         return Parsed.Id(id)
     }
 
+    /** The bare ID to show in place of [text] while editing, or null when [text] should stay as typed. */
+    fun editTextId(text: String): String? =
+        (parse(text) as? Parsed.Id)?.value?.takeIf { it != text }
+
     /** Returns the Bookmeter ID of a `hoshi://bookmeter/books/<id>` deep link, or null for any other URI. */
     fun idFromDeepLink(uri: String?): String? =
         uri?.let { deepLink.matchEntire(it)?.groupValues?.get(1) }

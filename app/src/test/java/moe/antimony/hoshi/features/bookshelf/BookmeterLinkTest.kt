@@ -60,4 +60,13 @@ class BookmeterLinkTest {
             "content://hoshi/bookmeter/books/1",
         ).forEach { assertNull(it, BookmeterLink.idFromDeepLink(it)) }
     }
+
+    @Test
+    fun editTextShowsOnlyTheId() {
+        assertEquals("22933300", BookmeterLink.editTextId("https://bookmeter.com/books/22933300"))
+        assertEquals("22933300", BookmeterLink.editTextId(" 22933300 "))
+        listOf("22933300", "", "https://bookmeter.com/bo", "abc").forEach {
+            assertNull(it, BookmeterLink.editTextId(it))
+        }
+    }
 }
