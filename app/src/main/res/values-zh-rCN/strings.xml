@@ -186,6 +186,8 @@
     <string name="bookshelf_bookmeter_url_label">Bookmeter 网址或 ID</string>
     <string name="bookshelf_bookmeter_hint">留空可移除链接。</string>
     <string name="bookshelf_bookmeter_invalid">请输入 bookmeter.com/books/… 链接或数字书籍 ID。</string>
+    <string name="bookshelf_bookmeter_not_found">没有书籍关联到 Bookmeter ID %1$s。</string>
+    <string name="bookshelf_bookmeter_open_failed">无法打开 Bookmeter 链接。</string>
     <string name="bookshelf_reading_shelf">正在阅读书架</string>
     <string name="bookshelf_reading_shelf_description">显示已经开始但尚未读完的书籍。</string>
     <string name="bookshelf_shelves">书架</string>

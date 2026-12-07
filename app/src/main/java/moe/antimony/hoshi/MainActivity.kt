@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import moe.antimony.hoshi.features.bookshelf.BookmeterLink
 import moe.antimony.hoshi.features.dictionary.PendingDictionaryLookupRequest
 import moe.antimony.hoshi.features.reader.usesDarkInterface
 import moe.antimony.hoshi.features.reader.usesDarkSystemBarIcons
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
 
     private var pendingImportUri by mutableStateOf<Uri?>(null)
     private var pendingSasayakiReaderBookId by mutableStateOf<String?>(null)
+    private var pendingBookmeterId by mutableStateOf<String?>(null)
     private var pendingDictionaryLookupRequest by mutableStateOf<PendingDictionaryLookupRequest?>(null)
     private var dictionaryLookupRequestId = 0L
     private var readerKeyEventHandler: ((KeyEvent) -> Boolean)? = null
@@ -51,10 +53,12 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             pendingImportUri = intent.importUri()
             pendingSasayakiReaderBookId = intent.sasayakiReaderBookIdOrActivePlayback()
+            pendingBookmeterId = intent.bookmeterId()
             pendingDictionaryLookupRequest = intent.pendingDictionaryLookupRequest()
         } else {
             pendingImportUri = savedInstanceState.getString("pendingImportUri")?.let(Uri::parse)
             pendingSasayakiReaderBookId = savedInstanceState.getString("pendingSasayakiReaderBookId")
+            pendingBookmeterId = savedInstanceState.getString("pendingBookmeterId")
             dictionaryLookupRequestId = savedInstanceState.getLong("dictionaryLookupRequestId")
             pendingDictionaryLookupRequest = savedInstanceState.getString("pendingDictionaryLookupQuery")?.let {
                 PendingDictionaryLookupRequest(query = it, requestId = dictionaryLookupRequestId)
@@ -93,6 +97,8 @@ class MainActivity : AppCompatActivity() {
                         onPendingImportConsumed = { pendingImportUri = null },
                         pendingSasayakiReaderBookId = pendingSasayakiReaderBookId,
                         onPendingSasayakiReaderConsumed = { pendingSasayakiReaderBookId = null },
+                        pendingBookmeterId = pendingBookmeterId,
+                        onPendingBookmeterConsumed = { pendingBookmeterId = null },
                         pendingDictionaryLookupRequest = pendingDictionaryLookupRequest,
                         onPendingDictionaryLookupConsumed = { pendingDictionaryLookupRequest = null },
                         readerSettings = loadedReaderSettings,
@@ -114,6 +120,7 @@ class MainActivity : AppCompatActivity() {
         super.onSaveInstanceState(outState)
         outState.putString("pendingImportUri", pendingImportUri?.toString())
         outState.putString("pendingSasayakiReaderBookId", pendingSasayakiReaderBookId)
+        outState.putString("pendingBookmeterId", pendingBookmeterId)
         outState.putLong("dictionaryLookupRequestId", dictionaryLookupRequestId)
         outState.putString("pendingDictionaryLookupQuery", pendingDictionaryLookupRequest?.query)
     }
@@ -131,11 +138,15 @@ class MainActivity : AppCompatActivity() {
         setIntent(intent)
         intent.importUri()?.let { pendingImportUri = it }
         intent.sasayakiReaderBookIdOrActivePlayback()?.let { pendingSasayakiReaderBookId = it }
+        intent.bookmeterId()?.let { pendingBookmeterId = it }
         intent.pendingDictionaryLookupRequest()?.let { pendingDictionaryLookupRequest = it }
     }
 
     private fun Intent?.importUri(): Uri? =
-        this?.data?.takeIf { action == Intent.ACTION_VIEW }
+        this?.data?.takeIf { action == Intent.ACTION_VIEW && it.scheme != "hoshi" }
+
+    private fun Intent?.bookmeterId(): String? =
+        this?.takeIf { action == Intent.ACTION_VIEW }?.let { BookmeterLink.idFromDeepLink(dataString) }
 
     private fun Intent?.sasayakiReaderBookId(): String? =
         this?.getStringExtra(SasayakiPlaybackReturnBookIdExtra)

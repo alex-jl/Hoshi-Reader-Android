@@ -1,6 +1,7 @@
 package moe.antimony.hoshi.features.bookshelf
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BookmeterLinkTest {
@@ -35,5 +36,28 @@ class BookmeterLinkTest {
     @Test
     fun buildsBookUrl() {
         assertEquals("https://bookmeter.com/books/22933300", BookmeterLink.url("22933300"))
+    }
+
+    @Test
+    fun parsesDeepLinkIds() {
+        listOf(
+            "hoshi://bookmeter/books/22933300",
+            "hoshi://bookmeter/books/22933300/",
+            "hoshi://bookmeter/books/22933300?from=x",
+        ).forEach { assertEquals(it, "22933300", BookmeterLink.idFromDeepLink(it)) }
+    }
+
+    @Test
+    fun rejectsOtherDeepLinks() {
+        listOf(
+            null,
+            "hoshi://bookmeter/books/",
+            "hoshi://bookmeter/books/abc",
+            "hoshi://bookmeter/books/1/reviews",
+            "hoshi://bookmeter/22933300",
+            "hoshi://search?text=abc",
+            "https://bookmeter.com/books/22933300",
+            "content://hoshi/bookmeter/books/1",
+        ).forEach { assertNull(it, BookmeterLink.idFromDeepLink(it)) }
     }
 }

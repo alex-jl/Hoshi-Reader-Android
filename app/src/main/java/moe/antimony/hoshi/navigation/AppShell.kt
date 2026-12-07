@@ -33,7 +33,13 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import moe.antimony.hoshi.LocalHoshiUiDependencies
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
+import moe.antimony.hoshi.R
 import moe.antimony.hoshi.epub.BookSortOption
+import moe.antimony.hoshi.ui.UiText
+import moe.antimony.hoshi.ui.resolve
+import moe.antimony.hoshi.ui.withErrorDetails
 import moe.antimony.hoshi.features.anki.AnkiView
 import moe.antimony.hoshi.features.anki.AnkiAdvancedView
 import moe.antimony.hoshi.features.anki.AnkiCardFormatView
@@ -83,6 +89,8 @@ fun AppShell(
     onPendingImportConsumed: () -> Unit = {},
     pendingSasayakiReaderBookId: String? = null,
     onPendingSasayakiReaderConsumed: () -> Unit = {},
+    pendingBookmeterId: String? = null,
+    onPendingBookmeterConsumed: () -> Unit = {},
     pendingDictionaryLookupRequest: PendingDictionaryLookupRequest? = null,
     onPendingDictionaryLookupConsumed: () -> Unit = {},
     readerSettings: ReaderSettings,
@@ -117,11 +125,13 @@ fun AppShell(
     val currentOnRetryReaderSettings by rememberUpdatedState(onRetryReaderSettings)
     val currentOnPendingImportConsumed by rememberUpdatedState(onPendingImportConsumed)
     val currentOnPendingSasayakiReaderConsumed by rememberUpdatedState(onPendingSasayakiReaderConsumed)
+    val currentOnPendingBookmeterConsumed by rememberUpdatedState(onPendingBookmeterConsumed)
     val currentOnPendingDictionaryLookupConsumed by rememberUpdatedState(onPendingDictionaryLookupConsumed)
     val currentOnReaderSettingsChange by rememberUpdatedState(onReaderSettingsChange)
     val currentOnReaderKeyEventHandlerChange by rememberUpdatedState(onReaderKeyEventHandlerChange)
     val currentPendingImportUri by rememberUpdatedState(pendingImportUri)
     val currentPendingSasayakiReaderBookId by rememberUpdatedState(pendingSasayakiReaderBookId)
+    val currentPendingBookmeterId by rememberUpdatedState(pendingBookmeterId)
     val currentPendingDictionaryLookupRequest by rememberUpdatedState(pendingDictionaryLookupRequest)
     val readerBookmarkRefreshState = remember { ReaderBookmarkRefreshState() }
     var bookshelfRefreshKey by remember { mutableIntStateOf(0) }
@@ -169,7 +179,9 @@ fun AppShell(
             launchRouteStateHolder.defaultRouteAfterSettingsLoad(
                 readerSettings = currentReaderSettings,
                 dictionarySettings = settings,
-                hasPendingImport = currentPendingImportUri != null || currentPendingSasayakiReaderBookId != null,
+                hasPendingImport = currentPendingImportUri != null ||
+                    currentPendingSasayakiReaderBookId != null ||
+                    currentPendingBookmeterId != null,
                 hasPendingDictionaryLookup = currentPendingDictionaryLookupRequest != null,
                 isBooksTabSelected = selectedTab == MainTab.Books,
                 backStack = booksBackStack,
@@ -258,6 +270,32 @@ fun AppShell(
         val bookId = pendingSasayakiReaderBookId?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         returnToSasayakiReader(bookId)
         currentOnPendingSasayakiReaderConsumed()
+    }
+
+    LaunchedEffect(pendingBookmeterId) {
+        val bookmeterId = pendingBookmeterId ?: return@LaunchedEffect
+        val message: UiText? = try {
+            // Recent order picks the most recently read book when several share the same ID.
+            val bookId = bookRepository.loadBookEntries(BookSortOption.Recent)
+                .firstOrNull { it.metadata.bookmeterId == bookmeterId }
+                ?.metadata
+                ?.id
+            if (bookId != null) {
+                openReader(bookId, skipSyncOnOpen = false)
+                null
+            } else {
+                UiText.Resource(R.string.bookshelf_bookmeter_not_found, listOf(bookmeterId))
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            UiText.Resource(R.string.bookshelf_bookmeter_open_failed).withErrorDetails(error)
+        }
+        if (message != null) {
+            selectedTab = MainTab.Books
+            Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
+        }
+        currentOnPendingBookmeterConsumed()
     }
 
     LaunchedEffect(pendingDictionaryLookupRequest?.requestId) {
