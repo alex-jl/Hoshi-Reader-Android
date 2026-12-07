@@ -16,7 +16,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | --- | --- | --- |
 | App startup, dependency injection | `HoshiApplication.kt`, `di/` | Hilt graph, application scope and dispatchers; `HoshiUiDependencies` is a lazy Compose bridge |
 | Tabs, back stacks, opening books | `navigation/AppShell.kt`, `navigation/AppRoute.kt`, `navigation/ReaderRouteStateHolder.kt` | Route lifetime, per-tab state, book loading and profile activation |
-| `hoshi://` deep links | `MainActivity.kt`, `features/dictionary/DictionaryDeepLinkRequest.kt`, `features/bookshelf/BookmeterLink.kt` | `hoshi://search` lookups and `hoshi://bookmeter/books/<id>`, which `AppShell` resolves to the most recently read book with that Bookmeter ID; only non-`hoshi` `ACTION_VIEW` data is treated as an import |
+| `hoshi://` deep links | `MainActivity.kt`, `features/dictionary/DictionaryDeepLinkRequest.kt`, `features/bookshelf/BookmeterLink.kt`, `BookmeterLinkRequestViewModel` | `hoshi://search` lookups and `hoshi://bookmeter/books/<id>`, which `BookmeterLinkRequestViewModel` resolves to the most recently read book with that Bookmeter ID or offers unlinked books to link; only non-`hoshi` `ACTION_VIEW` data is treated as an import |
 | Settings loading, retry | `features/settings/SettingsDetailScaffold.kt`, `SettingsLoadState` | Readiness gate shared by pages and embedded settings |
 | Settings writes, concurrent edits | `features/reader/ReaderSettings.kt`, `features/sasayaki/SasayakiSettings.kt`, `features/tts/TtsRepository.kt` | Field transformations, persistence transactions and profile write targets |
 | Profiles, content language | `profiles/ProfileRepository.kt`, `profiles/ProfileActivationService.kt` | Profile metadata, activation and effective language |

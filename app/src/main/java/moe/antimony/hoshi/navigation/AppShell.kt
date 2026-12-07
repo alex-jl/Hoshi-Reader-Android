@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavEntryDecorator
@@ -34,12 +35,12 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.ui.NavDisplay
 import moe.antimony.hoshi.LocalHoshiUiDependencies
 import android.widget.Toast
-import kotlinx.coroutines.CancellationException
 import moe.antimony.hoshi.R
 import moe.antimony.hoshi.epub.BookSortOption
-import moe.antimony.hoshi.ui.UiText
+import moe.antimony.hoshi.features.bookshelf.BookmeterLinkEvent
+import moe.antimony.hoshi.features.bookshelf.BookmeterLinkPickerDialog
+import moe.antimony.hoshi.features.bookshelf.BookmeterLinkRequestViewModel
 import moe.antimony.hoshi.ui.resolve
-import moe.antimony.hoshi.ui.withErrorDetails
 import moe.antimony.hoshi.features.anki.AnkiView
 import moe.antimony.hoshi.features.anki.AnkiAdvancedView
 import moe.antimony.hoshi.features.anki.AnkiCardFormatView
@@ -272,30 +273,33 @@ fun AppShell(
         currentOnPendingSasayakiReaderConsumed()
     }
 
+    val bookmeterLinkViewModel: BookmeterLinkRequestViewModel = hiltViewModel()
+    val bookmeterLinkChoice by bookmeterLinkViewModel.choice.collectAsStateWithLifecycle()
     LaunchedEffect(pendingBookmeterId) {
         val bookmeterId = pendingBookmeterId ?: return@LaunchedEffect
-        val message: UiText? = try {
-            // Recent order picks the most recently read book when several share the same ID.
-            val bookId = bookRepository.loadBookEntries(BookSortOption.Recent)
-                .firstOrNull { it.metadata.bookmeterId == bookmeterId }
-                ?.metadata
-                ?.id
-            if (bookId != null) {
-                openReader(bookId, skipSyncOnOpen = false)
-                null
-            } else {
-                UiText.Resource(R.string.bookshelf_bookmeter_not_found, listOf(bookmeterId))
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            UiText.Resource(R.string.bookshelf_bookmeter_open_failed).withErrorDetails(error)
-        }
-        if (message != null) {
-            selectedTab = MainTab.Books
-            Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
-        }
+        bookmeterLinkViewModel.open(bookmeterId)
         currentOnPendingBookmeterConsumed()
+    }
+    LaunchedEffect(bookmeterLinkViewModel) {
+        bookmeterLinkViewModel.events.collect { event ->
+            when (event) {
+                is BookmeterLinkEvent.OpenBook -> {
+                    if (event.linked) bookshelfRefreshKey += 1
+                    openReader(event.bookId, skipSyncOnOpen = false)
+                }
+                is BookmeterLinkEvent.Message -> {
+                    selectedTab = MainTab.Books
+                    Toast.makeText(context, event.text.resolve(context), Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+    bookmeterLinkChoice?.let { choice ->
+        BookmeterLinkPickerDialog(
+            choice = choice,
+            onLink = bookmeterLinkViewModel::link,
+            onDismiss = bookmeterLinkViewModel::dismiss,
+        )
     }
 
     LaunchedEffect(pendingDictionaryLookupRequest?.requestId) {

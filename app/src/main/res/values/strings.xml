@@ -190,6 +190,9 @@
     <string name="bookshelf_bookmeter_invalid">Enter a bookmeter.com/books/… link or a numeric book ID.</string>
     <string name="bookshelf_bookmeter_not_found">No book is linked to Bookmeter ID %1$s.</string>
     <string name="bookshelf_bookmeter_open_failed">Couldn\'t open the Bookmeter link.</string>
+    <string name="bookshelf_bookmeter_pick_title">Link Bookmeter ID %1$s</string>
+    <string name="bookshelf_bookmeter_pick_message">No book is linked to this ID yet. Choose a book to link it to.</string>
+    <string name="bookshelf_bookmeter_link_failed">Couldn\'t save the Bookmeter link.</string>
     <string name="bookshelf_reading_shelf">Reading Shelf</string>
     <string name="bookshelf_reading_shelf_description">Shows books you\'ve started but not finished.</string>
     <string name="bookshelf_shelves">Shelves</string>
