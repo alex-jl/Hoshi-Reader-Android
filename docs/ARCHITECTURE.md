@@ -216,6 +216,10 @@ Validation guidance and failure injection methods are in
   recreate or return a book that has since been deleted.
   Directory ordering snapshots modification times before sorting; comparators
   must not reread timestamps that concurrent sidecar writes can change.
+- `BookMetadata.profileId`, `bookLanguage` and `bookmeterId` are Android-local
+  metadata fields: they are not part of sync payloads, so re-imports
+  (`BookshelfRepository`) and sync application (`SyncStorage.applyBook`) must
+  carry them over from the previous metadata.
 - Bookshelf loading reuses the migrated `BookEntry` snapshot for shelf membership
   instead of rereading every book's metadata. `SyncStorage.prepareLibrary` prepares
   only missing live bookkeeping and checks empty archives; live-book sessions are loaded/migrated

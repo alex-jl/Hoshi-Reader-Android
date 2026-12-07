@@ -183,6 +183,11 @@
     <string name="bookshelf_mark_unread_title_format">Mark \"%1$s\" as unread?</string>
     <string name="bookshelf_mark_unread_confirmation">This will reset the reading position and clear all reading statistics for this book.</string>
     <string name="bookshelf_export_epub">Export EPUB</string>
+    <string name="bookshelf_bookmeter_link">Bookmeter Link</string>
+    <string name="bookshelf_bookmeter_open">Open in Bookmeter</string>
+    <string name="bookshelf_bookmeter_url_label">Bookmeter URL or ID</string>
+    <string name="bookshelf_bookmeter_hint">Leave empty to remove the link.</string>
+    <string name="bookshelf_bookmeter_invalid">Enter a bookmeter.com/books/… link or a numeric book ID.</string>
     <string name="bookshelf_reading_shelf">Reading Shelf</string>
     <string name="bookshelf_reading_shelf_description">Shows books you\'ve started but not finished.</string>
     <string name="bookshelf_shelves">Shelves</string>

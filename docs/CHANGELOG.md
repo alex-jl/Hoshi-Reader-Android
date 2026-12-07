@@ -8,6 +8,7 @@ Release notes before v1.3.0 are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md).
 ### Added
 
 - Boost or reduce playback volume for individual audiobooks. ([#181](https://github.com/HuangAntimony/Hoshi-Reader-Android/issues/181))
+- Link a book to its Bookmeter page from the bookshelf menu by pasting its URL or ID, then open that page with **Open in Bookmeter**.
 
 ### Changed
 

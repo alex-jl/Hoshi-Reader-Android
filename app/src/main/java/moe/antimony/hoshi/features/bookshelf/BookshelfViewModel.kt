@@ -652,6 +652,13 @@ internal class BookshelfViewModel : ViewModel {
         }
     }
 
+    fun setBookmeterId(entry: BookEntry, bookmeterId: String?) {
+        launchBookshelfOperation {
+            repository.setBookmeterId(entry, bookmeterId)
+            reloadBookEntriesSync()
+        }
+    }
+
     fun setBookProfile(entry: BookEntry, profileId: String?) {
         launchBookshelfOperation {
             repository.setBookProfile(entry, profileId)

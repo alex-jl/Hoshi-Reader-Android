@@ -1832,6 +1832,18 @@ class BookshelfViewModelTest {
     }
 
     @Test
+    fun setBookmeterIdPersistsIdAndReloadsShelf() {
+        val entry = bookEntry("book-a")
+        val repository = FakeBookshelfRepository(entries = listOf(entry))
+        val viewModel = BookshelfViewModel(repository, testScope())
+
+        viewModel.setBookmeterId(entry, "22933300")
+
+        assertEquals(listOf(entry to "22933300"), repository.bookmeterLinkedBooks)
+        assertEquals(listOf(BookSortOption.Recent), repository.loadRequests)
+    }
+
+    @Test
     fun setBookProfilePersistsProfileAndReloadsShelf() {
         val entry = bookEntry("book-a")
         val repository = FakeBookshelfRepository(entries = listOf(entry))
@@ -2090,6 +2102,7 @@ class BookshelfViewModelTest {
         val coverModeUpdates = mutableListOf<BookshelfCoverMode>()
         val renamedBooks = mutableListOf<Pair<BookEntry, String?>>()
         val profiledBooks = mutableListOf<Pair<BookEntry, String?>>()
+        val bookmeterLinkedBooks = mutableListOf<Pair<BookEntry, String?>>()
 
         override suspend fun loadBooks(
             sortOption: BookSortOption,
@@ -2235,6 +2248,10 @@ class BookshelfViewModelTest {
 
         override suspend fun setBookProfile(entry: BookEntry, profileId: String?) {
             profiledBooks += entry to profileId
+        }
+
+        override suspend fun setBookmeterId(entry: BookEntry, bookmeterId: String?) {
+            bookmeterLinkedBooks += entry to bookmeterId
         }
 
         override suspend fun changeSort(sortOption: BookSortOption) {

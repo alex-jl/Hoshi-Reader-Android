@@ -235,6 +235,7 @@ class SyncStorage @Inject constructor(
             shelves = book.shelves.takeUnless { book.deleted },
             profileId = oldMetadata?.profileId,
             bookLanguage = oldMetadata?.bookLanguage,
+            bookmeterId = oldMetadata?.bookmeterId,
         )
         if (!stored && metadata != oldMetadata) {
             sidecars.saveMetadata(root, metadata)

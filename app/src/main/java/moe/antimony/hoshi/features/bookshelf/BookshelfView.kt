@@ -4,6 +4,8 @@ import moe.antimony.hoshi.features.sync.syncKey
 import moe.antimony.hoshi.ui.theme.hoshiSurfaces
 import moe.antimony.hoshi.ui.theme.hoshiContainerBorder
 import android.content.Intent
+import moe.antimony.hoshi.features.dictionary.openPopupExternalLink
+import androidx.compose.ui.text.input.KeyboardType
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -197,6 +199,8 @@ fun BookshelfView(
     var markReadCandidate by remember { mutableStateOf<BookEntry?>(null) }
     var markUnreadCandidate by remember { mutableStateOf<BookEntry?>(null) }
     var renameCandidate by remember { mutableStateOf<BookEntry?>(null) }
+    var bookmeterCandidate by remember { mutableStateOf<BookEntry?>(null) }
+    val bookmeterTextState = rememberTextFieldState()
     val folderScanner = remember(context) { SafImportDirectoryScanner(context.contentResolver) }
     val renameTextState = rememberTextFieldState()
     val renameScrollState = rememberScrollState()
@@ -363,6 +367,13 @@ fun BookshelfView(
         onRenameCandidate = {
             renameCandidate = it
             renameTextState.replaceTextAndSelectStart(it.displayTitle)
+        },
+        onBookmeterCandidate = {
+            bookmeterCandidate = it
+            bookmeterTextState.replaceTextAndSelectStart(it.metadata.bookmeterId?.let(BookmeterLink::url).orEmpty())
+        },
+        onOpenBookmeter = { entry ->
+            entry.metadata.bookmeterId?.let { context.openPopupExternalLink(BookmeterLink.url(it)) }
         },
         onMoveBook = booksViewModel::moveBook,
         onCreateShelfForBook = { entry ->
@@ -538,6 +549,55 @@ fun BookshelfView(
             },
             dismissButton = {
                 TextButton(onClick = { renameCandidate = null }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    bookmeterCandidate?.let { candidate ->
+        val parsed = BookmeterLink.parse(bookmeterTextState.text.toString())
+        val save = {
+            when (parsed) {
+                BookmeterLink.Parsed.Cleared -> booksViewModel.setBookmeterId(candidate, null)
+                is BookmeterLink.Parsed.Id -> booksViewModel.setBookmeterId(candidate, parsed.value)
+                BookmeterLink.Parsed.Invalid -> Unit
+            }
+            bookmeterCandidate = null
+        }
+        AlertDialog(
+            onDismissRequest = { bookmeterCandidate = null },
+            title = { Text(stringResource(R.string.bookshelf_bookmeter_link)) },
+            text = {
+                OutlinedTextField(
+                    state = bookmeterTextState,
+                    label = { Text(stringResource(R.string.bookshelf_bookmeter_url_label)) },
+                    placeholder = { Text(BookmeterLink.url("12345678")) },
+                    supportingText = {
+                        Text(
+                            stringResource(
+                                if (parsed == BookmeterLink.Parsed.Invalid) {
+                                    R.string.bookshelf_bookmeter_invalid
+                                } else {
+                                    R.string.bookshelf_bookmeter_hint
+                                },
+                            ),
+                        )
+                    },
+                    isError = parsed == BookmeterLink.Parsed.Invalid,
+                    lineLimits = hoshiSingleLineTextFieldLineLimits(),
+                    colors = hoshiOutlinedTextFieldColors(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    onKeyboardAction = { if (parsed != BookmeterLink.Parsed.Invalid) save() },
+                )
+            },
+            confirmButton = {
+                TextButton(enabled = parsed != BookmeterLink.Parsed.Invalid, onClick = save) {
+                    Text(stringResource(R.string.action_ok))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { bookmeterCandidate = null }) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -950,6 +1010,8 @@ internal fun BooksTab(
     onMarkReadCandidate: (BookEntry) -> Unit,
     onMarkUnreadCandidate: (BookEntry) -> Unit,
     onRenameCandidate: (BookEntry) -> Unit,
+    onBookmeterCandidate: (BookEntry) -> Unit,
+    onOpenBookmeter: (BookEntry) -> Unit,
     onMoveBook: (BookEntry, String?) -> Unit,
     onCreateShelfForBook: (BookEntry) -> Unit,
     profileState: ProfileState,
@@ -1133,6 +1195,8 @@ internal fun BooksTab(
                                             onMarkReadCandidate = onMarkReadCandidate,
                                             onMarkUnreadCandidate = onMarkUnreadCandidate,
                                             onRenameCandidate = onRenameCandidate,
+                                            onBookmeterCandidate = onBookmeterCandidate,
+                                            onOpenBookmeter = onOpenBookmeter,
                                             onDeleteCandidate = onDeleteCandidate,
                                             onExportCandidate = onExportCandidate,
                                             profileState = profileState,
@@ -1674,6 +1738,8 @@ internal fun BookContextMenu(
     onMarkReadCandidate: (BookEntry) -> Unit,
     onMarkUnreadCandidate: (BookEntry) -> Unit,
     onRenameCandidate: (BookEntry) -> Unit,
+    onBookmeterCandidate: (BookEntry) -> Unit,
+    onOpenBookmeter: (BookEntry) -> Unit,
     onDeleteCandidate: (BookEntry) -> Unit,
     onExportCandidate: (BookEntry) -> Unit,
     profileState: ProfileState,
@@ -1770,6 +1836,22 @@ internal fun BookContextMenu(
             },
             onClick = { markMenuExpanded = true },
         )
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.bookshelf_bookmeter_link)) },
+            onClick = {
+                onBookmeterCandidate(entry)
+                onDismiss()
+            },
+        )
+        if (entry.metadata.bookmeterId != null) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.bookshelf_bookmeter_open)) },
+                onClick = {
+                    onOpenBookmeter(entry)
+                    onDismiss()
+                },
+            )
+        }
         DropdownMenuItem(
             text = { Text(stringResource(R.string.bookshelf_export_epub)) },
             enabled = entry.metadata.epub != null,

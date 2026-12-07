@@ -85,6 +85,7 @@ internal interface BookshelfRepository {
     suspend fun markUnread(entry: BookEntry)
     suspend fun renameBook(entry: BookEntry, title: String?)
     suspend fun setBookProfile(entry: BookEntry, profileId: String?)
+    suspend fun setBookmeterId(entry: BookEntry, bookmeterId: String?)
     suspend fun changeSort(sortOption: BookSortOption)
     suspend fun changeShowReading(showReading: Boolean)
     suspend fun changeHideCollapsedShelfThumbnails(hide: Boolean)
@@ -316,6 +317,11 @@ internal class AndroidBookshelfRepository @Inject constructor(
         bookRepository.saveMetadata(entry.root, metadata.copy(profileId = profileId))
     }
 
+    override suspend fun setBookmeterId(entry: BookEntry, bookmeterId: String?) = withContext(ioDispatcher) {
+        val metadata = bookRepository.loadMetadata(entry.root) ?: entry.metadata
+        bookRepository.saveMetadata(entry.root, metadata.copy(bookmeterId = bookmeterId))
+    }
+
     override suspend fun changeSort(sortOption: BookSortOption) {
         settingsRepository.update { it.copy(sortOption = sortOption) }
     }
@@ -366,6 +372,7 @@ internal class AndroidBookshelfRepository @Inject constructor(
             bookLanguage = previous?.bookLanguage ?: parsedBook.language,
             author = parsedBook.author?.trim(),
             shelves = previous?.shelves,
+            bookmeterId = previous?.bookmeterId,
         )
         bookRepository.saveMetadata(root, metadata)
     }
