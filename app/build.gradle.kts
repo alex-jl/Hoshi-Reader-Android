@@ -13,7 +13,8 @@ val uniffiOutDir = layout.buildDirectory.dir("generated/source/uniffi/main/kotli
 val rustDebugJniLibsDir = layout.buildDirectory.dir("jniLibs/debug").get().asFile
 val rustReleaseJniLibsDir = layout.buildDirectory.dir("jniLibs/release").get().asFile
 val cargo = System.getenv("HOME") + "/.cargo/bin/cargo"
-val androidNdkHome = System.getenv("ANDROID_NDK_HOME") ?: "/opt/homebrew/share/android-ndk"
+val androidNdkHome = providers.environmentVariable("ANDROID_NDK_HOME")
+    .orElse(androidComponents.sdkComponents.ndkDirectory.map { it.asFile.absolutePath })
 val secrets = Properties().apply {
     val secretsFile = rootProject.file("secrets.properties")
     if (secretsFile.isFile) secretsFile.inputStream().use { load(it) }
@@ -265,7 +266,7 @@ val generateUniffiKotlin by tasks.registering(Exec::class) {
 
 val buildRustAndroidDebug by tasks.registering(Exec::class) {
     workingDir = rustProjectDir
-    environment("ANDROID_NDK_HOME", androidNdkHome)
+    environment("ANDROID_NDK_HOME", androidNdkHome.get())
     inputs.files(
         rustProjectDir.resolve("Cargo.toml"),
         rustProjectDir.resolve("Cargo.lock"),
@@ -294,7 +295,7 @@ val buildRustAndroidDebug by tasks.registering(Exec::class) {
 
 val buildRustAndroidRelease by tasks.registering(Exec::class) {
     workingDir = rustProjectDir
-    environment("ANDROID_NDK_HOME", androidNdkHome)
+    environment("ANDROID_NDK_HOME", androidNdkHome.get())
     inputs.files(
         rustProjectDir.resolve("Cargo.toml"),
         rustProjectDir.resolve("Cargo.lock"),
