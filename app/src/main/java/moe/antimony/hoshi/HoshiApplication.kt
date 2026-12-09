@@ -30,6 +30,7 @@ import moe.antimony.hoshi.features.diagnostics.WebViewDebuggingSettings
 import moe.antimony.hoshi.features.dictionary.DictionaryAutoUpdateScheduler
 import moe.antimony.hoshi.features.update.UpdateApkCleanup
 import moe.antimony.hoshi.features.update.UpdateScheduler
+import moe.antimony.hoshi.features.samazama.SamazamaProgressReporter
 import moe.antimony.hoshi.features.update.UpdateStartupSnapshot
 import moe.antimony.hoshi.features.update.UpdateDownloadStore
 
@@ -44,6 +45,7 @@ class HoshiApplication : Application(), Configuration.Provider, SingletonImageLo
     @Inject internal lateinit var updateDownloadStore: UpdateDownloadStore
     @Inject internal lateinit var updateScheduler: Lazy<UpdateScheduler>
     @Inject internal lateinit var googleDriveSyncLifecycle: Lazy<GoogleDriveSyncLifecycle>
+    @Inject internal lateinit var samazamaProgressReporter: Lazy<SamazamaProgressReporter>
     @Inject internal lateinit var workerFactory: HiltWorkerFactory
     @Inject @IoDispatcher internal lateinit var ioDispatcher: CoroutineDispatcher
     @Inject internal lateinit var bookRepository: Lazy<BookRepository>
@@ -67,6 +69,7 @@ class HoshiApplication : Application(), Configuration.Provider, SingletonImageLo
         updateScheduler.get().sync()
         dictionaryAutoUpdateScheduler.get().registerProcessForegroundChecks()
         googleDriveSyncLifecycle.get().register()
+        samazamaProgressReporter.get().register()
     }
 
     override fun newImageLoader(context: Context): ImageLoader =

@@ -40,6 +40,8 @@ internal class SamazamaSettingsViewModel @Inject constructor(
         if (resultCode == Activity.RESULT_CANCELED) auth.cancelAuthorization() else auth.accept(data)
     }
 
+    fun setReportProgress(enabled: Boolean) = run(R.string.samazama_server_save_failed) { auth.setReportProgress(enabled) }
+
     fun signOut() = run(R.string.samazama_sign_out_failed) { auth.signOut() }
 
     /** Returns false when the URL is not a samazama Convex deployment. */

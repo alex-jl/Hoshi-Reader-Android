@@ -120,6 +120,38 @@ class SamazamaClientTest {
     }
 
     @Test
+    fun setCharactersReadSendsBearerTokenAndNumbers() = runTest {
+        server.enqueue(MockResponse().setBody("""{"status":"success","value":3}"""))
+
+        client.setCharactersRead(server.url("/").toString().trimEnd('/'), "token", 123456, 5000, 120000)
+
+        val request = server.takeRequest()
+        assertEquals("Bearer token", request.getHeader("Authorization"))
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("books:setCharactersRead", body["path"]!!.jsonPrimitive.content)
+        assertEquals(
+            Json.parseToJsonElement("""{"bookmeterId":123456,"charactersRead":5000,"totalCharacters":120000}"""),
+            body["args"],
+        )
+    }
+
+    @Test
+    fun unauthorizedResponseIsDistinct() {
+        server.enqueue(MockResponse().setResponseCode(401))
+
+        assertThrows(SamazamaUnauthorizedException::class.java) {
+            kotlinx.coroutines.runBlocking { client.setCharactersRead(server.url("/").toString().trimEnd('/'), "t", 1, 0, 1) }
+        }
+    }
+
+    @Test
+    fun refreshSessionReportsEndedSession() = runTest {
+        server.enqueue(MockResponse().setBody("""{"status":"success","value":{"kind":"noSession"}}"""))
+
+        assertNull(client.refreshSession(server.url("/").toString().trimEnd('/'), "refresh"))
+    }
+
+    @Test
     fun rejectsNonSuccessHttpStatus() {
         server.enqueue(MockResponse().setResponseCode(500))
 

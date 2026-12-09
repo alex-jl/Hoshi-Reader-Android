@@ -35,7 +35,13 @@ internal const val SamazamaRedirectScheme = "hoshi"
 internal const val SamazamaRedirectHost = "samazama"
 internal const val SamazamaRedirectPath = "/oauth"
 
-class SamazamaServerException(message: String) : IOException(message)
+open class SamazamaServerException(message: String) : IOException(message)
+
+/** The server rejected the access token (HTTP 401). */
+class SamazamaUnauthorizedException(path: String) : SamazamaServerException("$path was not authorized")
+
+/** A Convex function ran and threw; retrying the same request will not help. */
+class SamazamaFunctionException(message: String) : SamazamaServerException(message)
 
 internal data class SamazamaSignInStart(val url: String, val state: String)
 
@@ -111,21 +117,51 @@ class SamazamaClient internal constructor(
         if (result["status"]?.jsonPrimitive?.contentOrNull != "complete") {
             throw SamazamaServerException("Sign-in was rejected: ${result["userError"] ?: "unknown error"}")
         }
-        val tokens = result["tokens"].asObject("auth:completeSignInWithGoogle")
-        return SamazamaTokens(
-            accessToken = tokens.string("accessToken"),
-            refreshToken = tokens.string("refreshToken"),
-            // Convex Auth derives this from `_creationTime`, which has fractional milliseconds.
-            refreshTokenExpiresAt = (tokens["refreshTokenExpiresAt"] as? JsonPrimitive)?.doubleOrNull?.toLong()
-                ?: throw SamazamaServerException("auth:completeSignInWithGoogle returned no refresh token expiry"),
-        )
+        return result["tokens"].asObject("auth:completeSignInWithGoogle").toTokens("auth:completeSignInWithGoogle")
     }
 
     internal suspend fun signOut(serverUrl: String, refreshToken: String) {
         mutation(serverUrl.toHttpUrl(), "auth:signOut", buildJsonObject { put("refreshToken", refreshToken) })
     }
 
-    private suspend fun mutation(server: HttpUrl, path: String, args: JsonObject): JsonElement? = withContext(ioDispatcher) {
+    /** Returns rotated tokens, or null when the server no longer has this session. */
+    internal suspend fun refreshSession(serverUrl: String, refreshToken: String): SamazamaTokens? {
+        val path = "auth:refreshSession"
+        val result = mutation(serverUrl.toHttpUrl(), path, buildJsonObject { put("refreshToken", refreshToken) })
+            .asObject(path)
+        return when (val kind = (result["kind"] as? JsonPrimitive)?.contentOrNull) {
+            "rotated" -> result["tokens"].asObject(path).toTokens(path)
+            "noSession" -> null
+            else -> throw SamazamaServerException("$path returned an unexpected result: $kind")
+        }
+    }
+
+    /** Records how far into a Bookmeter book the reader is, creating the book on the server if needed. */
+    internal suspend fun setCharactersRead(
+        serverUrl: String,
+        accessToken: String,
+        bookmeterId: Long,
+        charactersRead: Int,
+        totalCharacters: Int,
+    ) {
+        mutation(
+            serverUrl.toHttpUrl(),
+            "books:setCharactersRead",
+            buildJsonObject {
+                put("bookmeterId", bookmeterId)
+                put("charactersRead", charactersRead)
+                put("totalCharacters", totalCharacters)
+            },
+            accessToken,
+        )
+    }
+
+    private suspend fun mutation(
+        server: HttpUrl,
+        path: String,
+        args: JsonObject,
+        accessToken: String? = null,
+    ): JsonElement? = withContext(ioDispatcher) {
         val body = buildJsonObject {
             put("path", path)
             put("args", args)
@@ -134,8 +170,10 @@ class SamazamaClient internal constructor(
         val request = Request.Builder()
             .url(server.newBuilder().encodedPath("/api/mutation").build())
             .post(body)
+            .apply { accessToken?.let { header("Authorization", "Bearer $it") } }
             .build()
         client.newCall(request).execute().use { response ->
+            if (response.code == 401) throw SamazamaUnauthorizedException(path)
             if (response.code != 200) throw SamazamaServerException("$path failed with HTTP ${response.code}")
             parseSamazamaFunctionResult(path, response.body?.string().orEmpty())
         }
@@ -152,10 +190,18 @@ internal fun parseSamazamaFunctionResult(path: String, json: String): JsonElemen
         ?: throw SamazamaServerException("$path returned an unreadable response")
     if (result["status"]?.jsonPrimitive?.contentOrNull != "success") {
         val message = (result["errorMessage"] as? JsonPrimitive)?.contentOrNull ?: "unknown error"
-        throw SamazamaServerException("$path failed: $message")
+        throw SamazamaFunctionException("$path failed: $message")
     }
     return result["value"]
 }
+
+private fun JsonObject.toTokens(path: String) = SamazamaTokens(
+    accessToken = string("accessToken"),
+    refreshToken = string("refreshToken"),
+    // Convex Auth derives this from `_creationTime`, which has fractional milliseconds.
+    refreshTokenExpiresAt = (this["refreshTokenExpiresAt"] as? JsonPrimitive)?.doubleOrNull?.toLong()
+        ?: throw SamazamaServerException("$path returned no refresh token expiry"),
+)
 
 private fun JsonElement?.asObject(path: String): JsonObject =
     this as? JsonObject ?: throw SamazamaServerException("$path returned an unexpected response")

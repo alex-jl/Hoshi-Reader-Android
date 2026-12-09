@@ -636,6 +636,9 @@
     <string name="samazama_sign_in_failed">无法登录 samazama</string>
     <string name="samazama_sign_out_failed">已在此设备上退出，但无法结束服务器会话</string>
     <string name="samazama_server_save_failed">无法保存 samazama 服务器</string>
+    <string name="samazama_report_progress">发送阅读进度</string>
+    <string name="samazama_report_progress_description">已关联 Bookmeter 的书籍会在阅读位置变化约一分钟后，将阅读进度发送到 samazama。</string>
+    <string name="samazama_progress_failed">无法将阅读进度发送到 samazama</string>
     <string name="anki_connect_setup_warning_title">绝大多数用户不需要 AnkiConnect</string>
     <string name="anki_connect_setup_warning_message">Hoshi 可以直接通过 AnkiDroid 获取牌组和笔记类型并制卡，无需额外设置。\n\nAnkiConnect 仅适合已经自行部署并了解其配置方式的用户。开启后，它会替代 AnkiDroid；如果没有正确配置，将导致无法获取牌组和笔记类型，也无法制卡。除非你确定需要它，否则请保持关闭。</string>
     <string name="anki_connect_address_help">互联网主机请使用 HTTPS。HTTP 仅允许 localhost 和私有网络地址。</string>

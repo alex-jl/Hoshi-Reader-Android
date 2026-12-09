@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -141,6 +144,30 @@ internal fun SamazamaSettingsView(
                             if (current.signedIn) confirmingSignOut = true else viewModel.signIn(launcher::launch)
                         },
                     )
+                }
+            }
+            if (current.signedIn) {
+                item {
+                    GroupCard {
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            headlineContent = { Text(stringResource(R.string.samazama_report_progress)) },
+                            supportingContent = { Text(stringResource(R.string.samazama_report_progress_description)) },
+                            trailingContent = {
+                                Switch(
+                                    checked = current.reportProgress,
+                                    onCheckedChange = viewModel::setReportProgress,
+                                    enabled = !busy,
+                                )
+                            },
+                            modifier = Modifier.toggleable(
+                                value = current.reportProgress,
+                                enabled = !busy,
+                                role = Role.Switch,
+                                onValueChange = viewModel::setReportProgress,
+                            ),
+                        )
+                    }
                 }
             }
         }

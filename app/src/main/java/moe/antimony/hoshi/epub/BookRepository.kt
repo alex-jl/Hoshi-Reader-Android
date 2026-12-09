@@ -1,5 +1,9 @@
 package moe.antimony.hoshi.epub
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.channels.BufferOverflow
 import android.content.ContentResolver
 import android.net.Uri
 import java.io.File
@@ -85,6 +89,10 @@ class BookRepository private constructor(
     internal val storageLock get() = statisticsStore.storageLock
     var onBookChange: (suspend (String, moe.antimony.hoshi.features.sync.SyncFileType?) -> Unit)? = null
     var onShelvesChange: (suspend () -> Unit)? = null
+    private val _readingPositionChanges = MutableSharedFlow<File>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Book roots whose saved reading position moved, for observers outside sync (e.g. samazama). */
+    val readingPositionChanges: SharedFlow<File> = _readingPositionChanges.asSharedFlow()
 
     val currentBookFile: File get() = fileDataSource.currentBookFile
 
@@ -309,6 +317,7 @@ class BookRepository private constructor(
         val old = loadBookmark(bookRoot)
         sidecarDataSource.saveBookmark(bookRoot, bookmark)
         if (old?.characterCount != bookmark.characterCount || old.lastModified != bookmark.lastModified) onBookChange?.invoke(bookRoot.name.syncKey(), null)
+        if (old?.characterCount != bookmark.characterCount) _readingPositionChanges.tryEmit(bookRoot)
         Unit
     }
 

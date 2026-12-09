@@ -37,7 +37,7 @@ Names without an extension are searchable types, not necessarily filenames.
 | Word audio | `features/audio/LocalAudioRepository.kt`, `LocalAudioSettingsViewModel.kt`, `LocalAudioNativeDatabase.kt`, `features/audio/RemoteWordAudioRepository.kt`, `AudioRequestHandler` | Copy/link binding, reusable read-only SQLite session and ordered candidates shared by playback and Anki |
 | Anki cards and media | `features/anki/AnkiRepository.kt`, `features/anki/AnkiBackend.kt` | Backend selection, formats, duplicate checks and export |
 | Hoshi/TTU Drive sync | `features/sync/GoogleDriveSyncManager.kt`, `features/sync/GoogleDriveSyncHandler.kt`, `features/sync/GoogleDriveFileTransfer.kt`, `features/sync/TtuSyncManager.kt`, `SyncStorage` | Provider protocols, state merge and background synchronization |
-| samazama account | `features/samazama/SamazamaAuth.kt`, `SamazamaClient`, `SamazamaSettingsView` | Convex Auth Google sign-in against a samazama deployment; tokens and server URL under `noBackupFilesDir` |
+| samazama account and progress | `features/samazama/SamazamaAuth.kt`, `SamazamaClient`, `SamazamaProgressReporter`, `SamazamaSettingsView` | Convex Auth Google sign-in against a samazama deployment, serialized single-use refresh-token rotation, and `books:setCharactersRead` reports for Bookmeter-linked books from `BookRepository.readingPositionChanges` via per-book delayed WorkManager jobs; tokens, server URL and sent positions under `noBackupFilesDir` |
 | Backup, cleanup, cover publishing | `features/backup/`, `features/storage/`, `features/wallpaper/` | Repository-owned archive/cleanup operations and platform output targets |
 | Reading media cards | `features/playback/ReadingMediaMetadata.kt`, `ReadingMediaArtworkRepository`, `ReadingMediaArtwork` | Shared title/sentence metadata and playback-owned artwork loading through the book-cover thumbnail store |
 | Audiobook playback | `features/sasayaki/SasayakiPlaybackService.kt`, `SasayakiPlaybackController` | Service-owned Media3 player/session and reader cue callbacks |
@@ -60,7 +60,7 @@ Names without an extension are searchable types, not necessarily filenames.
 - Repositories own file/database/native/network operations and blocking-work
   dispatcher boundaries. Small global preferences use DataStore behind a
   repository. Persistent scheduled/retryable jobs use WorkManager with Hilt worker injection;
-  current workers cover app updates, dictionary updates and Drive sync.
+  current workers cover app updates, dictionary updates, Drive sync and samazama progress.
 - Books, Dictionary, Statistics and Settings own independent Navigation3 back
   stacks and per-entry ViewModel/saveable stores. Reader and detail routes sit
   outside the shared root chrome. Dictionary's retained WebView stays attached
