@@ -1,0 +1,119 @@
+package moe.antimony.hoshi.features.samazama
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class SamazamaClientTest {
+    private lateinit var server: MockWebServer
+    private lateinit var client: SamazamaClient
+
+    @Before
+    fun setUp() {
+        server = MockWebServer().apply { start() }
+        client = SamazamaClient(OkHttpClient(), Dispatchers.Unconfined)
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    @Test
+    fun normalizesOnlyHttpsConvexCloudDeployments() {
+        assertEquals(DefaultSamazamaServerUrl, normalizeSamazamaServerUrl(" $DefaultSamazamaServerUrl/ "))
+        assertNull(normalizeSamazamaServerUrl("http://elegant-mastiff-811.convex.cloud"))
+        assertNull(normalizeSamazamaServerUrl("https://elegant-mastiff-811.convex.site"))
+        assertNull(normalizeSamazamaServerUrl("https://elegant-mastiff-811.convex.cloud/api"))
+        assertNull(normalizeSamazamaServerUrl("https://user:pw@elegant-mastiff-811.convex.cloud"))
+        assertNull(normalizeSamazamaServerUrl("https://elegant-mastiff-811.convex.cloud?x=1"))
+        assertNull(normalizeSamazamaServerUrl("not a url"))
+    }
+
+    @Test
+    fun siteUrlUsesConvexSiteOrigin() {
+        assertEquals("https://elegant-mastiff-811.convex.site", samazamaSiteUrl(DefaultSamazamaServerUrl))
+    }
+
+    @Test
+    fun parsesSignInRedirect() {
+        assertEquals(
+            SamazamaSignInRedirect.Code("abc+/="),
+            parseSamazamaSignInRedirect("hoshi://samazama/oauth?convexAuthCode=abc%2B%2F%3D"),
+        )
+        assertEquals(
+            SamazamaSignInRedirect.Error("access_denied"),
+            parseSamazamaSignInRedirect("hoshi://samazama/oauth?convexAuthError=access_denied"),
+        )
+        assertEquals(SamazamaSignInRedirect.Error("missing code"), parseSamazamaSignInRedirect("hoshi://samazama/oauth"))
+        assertNull(parseSamazamaSignInRedirect("hoshi://bookmeter/books/1?convexAuthCode=abc"))
+        assertNull(parseSamazamaSignInRedirect("samazama://oauth?convexAuthCode=abc"))
+    }
+
+    @Test
+    fun startSignInSendsHoshiReturnUrl() = runTest {
+        server.enqueue(
+            MockResponse().setBody("""{"status":"success","value":{"redirect":"https://accounts.example/auth","state":"s1"}}"""),
+        )
+
+        val start = client.startGoogleSignIn(server.url("/").toString().trimEnd('/'))
+
+        assertEquals(SamazamaSignInStart("https://accounts.example/auth", "s1"), start)
+        val request = server.takeRequest()
+        assertEquals("/api/mutation", request.path)
+        val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
+        assertEquals("auth:startSignInWithGoogle", body["path"]!!.jsonPrimitive.content)
+        assertTrue(body["args"]!!.jsonObject["redirectTo"]!!.jsonPrimitive.content.endsWith(".convex.site/oauth/hoshi-return"))
+    }
+
+    @Test
+    fun completeSignInReturnsTokens() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"status":"success","value":{"status":"complete","tokens":{"accessToken":"a","refreshToken":"r","refreshTokenExpiresAt":42}}}""",
+            ),
+        )
+
+        val tokens = client.completeGoogleSignIn(server.url("/").toString().trimEnd('/'), "code", "state")
+
+        assertEquals(SamazamaTokens("a", "r", 42), tokens)
+    }
+
+    @Test
+    fun failuresKeepServerMessageButNotRequestSecrets() = runTest {
+        server.enqueue(MockResponse().setBody("""{"status":"error","errorMessage":"Invalid state"}"""))
+
+        val error = assertThrows(SamazamaServerException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                client.completeGoogleSignIn(server.url("/").toString().trimEnd('/'), "secret-code", "secret-state")
+            }
+        }
+
+        assertTrue(error.message!!.contains("Invalid state"))
+        assertFalse(error.message!!.contains("secret"))
+    }
+
+    @Test
+    fun rejectsNonSuccessHttpStatus() {
+        server.enqueue(MockResponse().setResponseCode(500))
+
+        val error = assertThrows(SamazamaServerException::class.java) {
+            kotlinx.coroutines.runBlocking { client.signOut(server.url("/").toString().trimEnd('/'), "refresh") }
+        }
+
+        assertEquals("auth:signOut failed with HTTP 500", error.message)
+    }
+}

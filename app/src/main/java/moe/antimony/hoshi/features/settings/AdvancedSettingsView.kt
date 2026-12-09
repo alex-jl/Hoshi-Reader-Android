@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ShowChart
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Link
@@ -38,6 +39,7 @@ import moe.antimony.hoshi.R
 import moe.antimony.hoshi.features.anki.AnkiConnectView
 import moe.antimony.hoshi.features.audio.AudioSettingsView
 import moe.antimony.hoshi.features.backup.BackupSettingsView
+import moe.antimony.hoshi.features.samazama.SamazamaSettingsView
 import moe.antimony.hoshi.features.sasayaki.SasayakiSettingsView
 import moe.antimony.hoshi.features.wallpaper.BookCoverWallpaperSettingsView
 
@@ -74,6 +76,13 @@ fun AdvancedSettingsView(
     }
     if (destination == AdvancedDestination.AnkiConnect) {
         AnkiConnectView(
+            onClose = { destination = null },
+            modifier = modifier,
+        )
+        return
+    }
+    if (destination == AdvancedDestination.Samazama) {
+        SamazamaSettingsView(
             onClose = { destination = null },
             modifier = modifier,
         )
@@ -150,6 +159,7 @@ internal enum class AdvancedDestination {
     Backup,
     Syncing,
     AnkiConnect,
+    Samazama,
     BookCoverWallpaper,
 }
 
@@ -159,6 +169,7 @@ internal enum class AdvancedSettingsIcon {
     Waveform,
     Cloud,
     AnkiConnect,
+    Account,
     ExternalDrive,
     Wallpaper,
 }
@@ -202,6 +213,11 @@ internal fun advancedSettingsSections(): List<AdvancedSettingsSection> =
                     destination = AdvancedDestination.AnkiConnect,
                     icon = AdvancedSettingsIcon.AnkiConnect,
                 ),
+                AdvancedSettingsRow(
+                    titleRes = R.string.samazama_title,
+                    destination = AdvancedDestination.Samazama,
+                    icon = AdvancedSettingsIcon.Account,
+                ),
             ),
         ),
         AdvancedSettingsSection(
@@ -231,6 +247,7 @@ private fun AdvancedSettingsIcon.imageVector(): ImageVector =
         AdvancedSettingsIcon.Waveform -> Icons.Rounded.GraphicEq
         AdvancedSettingsIcon.Cloud -> Icons.Rounded.Cloud
         AdvancedSettingsIcon.AnkiConnect -> Icons.Rounded.Link
+        AdvancedSettingsIcon.Account -> Icons.Rounded.AccountCircle
         AdvancedSettingsIcon.ExternalDrive -> Icons.Rounded.Storage
         AdvancedSettingsIcon.Wallpaper -> Icons.Rounded.Wallpaper
     }

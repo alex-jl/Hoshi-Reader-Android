@@ -134,6 +134,20 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".features.samazama.SamazamaOAuthRedirectActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="samazama"
+                    android:path="/oauth"
+                    android:scheme="hoshi" />
+            </intent-filter>
+        </activity>
+        <activity
             android:name=".features.dictionary.ProcessTextLookupActivity"
             android:configChanges="uiMode"
             android:excludeFromRecents="true"

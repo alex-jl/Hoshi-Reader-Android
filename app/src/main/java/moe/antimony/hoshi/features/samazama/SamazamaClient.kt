@@ -1,0 +1,163 @@
+package moe.antimony.hoshi.features.samazama
+
+import java.io.IOException
+import java.net.URI
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import moe.antimony.hoshi.di.IoDispatcher
+
+/** The samazama deployment that the samazama Android app signs in to. */
+internal const val DefaultSamazamaServerUrl = "https://elegant-mastiff-811.convex.cloud"
+
+/** Backend route that forwards the sign-in result to [SamazamaRedirectUri]. */
+private const val HoshiReturnPath = "/oauth/hoshi-return"
+internal const val SamazamaRedirectScheme = "hoshi"
+internal const val SamazamaRedirectHost = "samazama"
+internal const val SamazamaRedirectPath = "/oauth"
+
+class SamazamaServerException(message: String) : IOException(message)
+
+internal data class SamazamaSignInStart(val url: String, val state: String)
+
+internal data class SamazamaTokens(
+    val accessToken: String,
+    val refreshToken: String,
+    val refreshTokenExpiresAt: Long,
+)
+
+internal sealed interface SamazamaSignInRedirect {
+    data class Code(val code: String) : SamazamaSignInRedirect
+    data class Error(val error: String) : SamazamaSignInRedirect
+}
+
+/**
+ * Normalizes a samazama Convex deployment URL (`https://<name>.convex.cloud`).
+ * Returns null for anything else, since the sign-in return route lives on the
+ * matching `.convex.site` origin.
+ */
+internal fun normalizeSamazamaServerUrl(input: String): String? {
+    val url = input.trim().trimEnd('/').toHttpUrlOrNull() ?: return null
+    if (!url.isHttps || url.username.isNotEmpty() || url.password.isNotEmpty() ||
+        url.query != null || url.fragment != null || url.encodedPath != "/" ||
+        !url.host.endsWith(".convex.cloud") || url.port != 443
+    ) return null
+    return "https://${url.host}"
+}
+
+internal fun samazamaSiteUrl(serverUrl: String): String =
+    serverUrl.removeSuffix(".convex.cloud") + ".convex.site"
+
+internal fun parseSamazamaSignInRedirect(uri: String): SamazamaSignInRedirect? {
+    val parsed = runCatching { URI(uri) }.getOrNull() ?: return null
+    if (parsed.scheme != SamazamaRedirectScheme || parsed.host != SamazamaRedirectHost ||
+        parsed.path != SamazamaRedirectPath
+    ) return null
+    val query = "https://redirect/?${parsed.rawQuery.orEmpty()}".toHttpUrl()
+    query.queryParameter("convexAuthCode")?.takeIf { it.isNotEmpty() }?.let { return SamazamaSignInRedirect.Code(it) }
+    return SamazamaSignInRedirect.Error(query.queryParameter("convexAuthError") ?: "missing code")
+}
+
+/** Calls samazama's Convex Auth mutations over Convex's HTTP API. */
+@Singleton
+class SamazamaClient internal constructor(
+    private val client: OkHttpClient,
+    private val ioDispatcher: CoroutineDispatcher,
+) {
+    @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(
+        OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .build(),
+        ioDispatcher,
+    )
+
+    internal suspend fun startGoogleSignIn(serverUrl: String): SamazamaSignInStart {
+        val redirectTo = samazamaSiteUrl(serverUrl) + HoshiReturnPath
+        val value = mutation(serverUrl.toHttpUrl(), "auth:startSignInWithGoogle", buildJsonObject { put("redirectTo", redirectTo) })
+            .asObject("auth:startSignInWithGoogle")
+        return SamazamaSignInStart(url = value.string("redirect"), state = value.string("state"))
+    }
+
+    internal suspend fun completeGoogleSignIn(serverUrl: String, code: String, state: String): SamazamaTokens {
+        val result = mutation(
+            serverUrl.toHttpUrl(),
+            "auth:completeSignInWithGoogle",
+            buildJsonObject {
+                put("code", code)
+                put("state", state)
+            },
+        ).asObject("auth:completeSignInWithGoogle")
+        if (result["status"]?.jsonPrimitive?.contentOrNull != "complete") {
+            throw SamazamaServerException("Sign-in was rejected: ${result["userError"] ?: "unknown error"}")
+        }
+        val tokens = result["tokens"].asObject("auth:completeSignInWithGoogle")
+        return SamazamaTokens(
+            accessToken = tokens.string("accessToken"),
+            refreshToken = tokens.string("refreshToken"),
+            refreshTokenExpiresAt = tokens["refreshTokenExpiresAt"]?.jsonPrimitive?.longOrNull
+                ?: throw SamazamaServerException("auth:completeSignInWithGoogle returned no refresh token expiry"),
+        )
+    }
+
+    internal suspend fun signOut(serverUrl: String, refreshToken: String) {
+        mutation(serverUrl.toHttpUrl(), "auth:signOut", buildJsonObject { put("refreshToken", refreshToken) })
+    }
+
+    private suspend fun mutation(server: HttpUrl, path: String, args: JsonObject): JsonElement? = withContext(ioDispatcher) {
+        val body = buildJsonObject {
+            put("path", path)
+            put("args", args)
+            put("format", "json")
+        }.toString().toRequestBody(JsonMediaType)
+        val request = Request.Builder()
+            .url(server.newBuilder().encodedPath("/api/mutation").build())
+            .post(body)
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code != 200) throw SamazamaServerException("$path failed with HTTP ${response.code}")
+            parseSamazamaFunctionResult(path, response.body?.string().orEmpty())
+        }
+    }
+
+    private companion object {
+        val JsonMediaType = "application/json".toMediaType()
+    }
+}
+
+/** Server error messages are kept; request arguments (codes and tokens) never enter exceptions. */
+internal fun parseSamazamaFunctionResult(path: String, json: String): JsonElement? {
+    val result = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrNull()
+        ?: throw SamazamaServerException("$path returned an unreadable response")
+    if (result["status"]?.jsonPrimitive?.contentOrNull != "success") {
+        val message = (result["errorMessage"] as? JsonPrimitive)?.contentOrNull ?: "unknown error"
+        throw SamazamaServerException("$path failed: $message")
+    }
+    return result["value"]
+}
+
+private fun JsonElement?.asObject(path: String): JsonObject =
+    this as? JsonObject ?: throw SamazamaServerException("$path returned an unexpected response")
+
+private fun JsonObject.string(key: String): String =
+    (this[key] as? JsonPrimitive)?.contentOrNull ?: throw SamazamaServerException("Response is missing $key")

@@ -9,6 +9,7 @@ Release notes before v1.3.0 are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md).
 
 - Boost or reduce playback volume for individual audiobooks. ([#181](https://github.com/HuangAntimony/Hoshi-Reader-Android/issues/181))
 - Link a book to its Bookmeter page from the bookshelf menu by pasting its URL or ID, then open that page with **Open in Bookmeter**. Opening a `hoshi://bookmeter/books/<id>` link opens the linked book in Hoshi Reader, or lets you pick a book without a Bookmeter link to link it to.
+- Sign in to a samazama server with Google from **Settings > Advanced > samazama**, and sign out again from the same page.
 
 ### Changed
 
