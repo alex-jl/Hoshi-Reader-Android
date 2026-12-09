@@ -93,6 +93,19 @@ class SamazamaClientTest {
     }
 
     @Test
+    fun completeSignInAcceptsFractionalExpiry() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"status":"success","value":{"status":"complete","tokens":{"accessToken":"a","refreshToken":"r","refreshTokenExpiresAt":1767826543210.456}}}""",
+            ),
+        )
+
+        val tokens = client.completeGoogleSignIn(server.url("/").toString().trimEnd('/'), "code", "state")
+
+        assertEquals(1767826543210L, tokens.refreshTokenExpiresAt)
+    }
+
+    @Test
     fun failuresKeepServerMessageButNotRequestSecrets() = runTest {
         server.enqueue(MockResponse().setBody("""{"status":"error","errorMessage":"Invalid state"}"""))
 

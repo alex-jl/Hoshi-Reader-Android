@@ -15,7 +15,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -115,7 +115,8 @@ class SamazamaClient internal constructor(
         return SamazamaTokens(
             accessToken = tokens.string("accessToken"),
             refreshToken = tokens.string("refreshToken"),
-            refreshTokenExpiresAt = tokens["refreshTokenExpiresAt"]?.jsonPrimitive?.longOrNull
+            // Convex Auth derives this from `_creationTime`, which has fractional milliseconds.
+            refreshTokenExpiresAt = (tokens["refreshTokenExpiresAt"] as? JsonPrimitive)?.doubleOrNull?.toLong()
                 ?: throw SamazamaServerException("auth:completeSignInWithGoogle returned no refresh token expiry"),
         )
     }
