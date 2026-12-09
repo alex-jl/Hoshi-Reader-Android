@@ -105,14 +105,6 @@ internal fun SamazamaSettingsView(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             item {
-                Text(
-                    text = stringResource(R.string.samazama_description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-            item {
                 GroupCard {
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
@@ -152,7 +144,6 @@ internal fun SamazamaSettingsView(
                         ListItem(
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             headlineContent = { Text(stringResource(R.string.samazama_report_progress)) },
-                            supportingContent = { Text(stringResource(R.string.samazama_report_progress_description)) },
                             trailingContent = {
                                 Switch(
                                     checked = current.reportProgress,

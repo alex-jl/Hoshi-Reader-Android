@@ -627,7 +627,6 @@
     <string name="anki_connect_use">Use AnkiConnect</string>
     <string name="anki_connect_use_description">This replaces AnkiDroid requests with AnkiConnect JSON requests.</string>
     <string name="samazama_title">samazama</string>
-    <string name="samazama_description">Sign in to a samazama server to connect Hoshi with your samazama account.</string>
     <string name="samazama_server">Server</string>
     <string name="samazama_server_hint">A Convex deployment URL, such as https://example-123.convex.cloud</string>
     <string name="samazama_server_invalid">Enter an https://….convex.cloud URL</string>
@@ -639,7 +638,6 @@
     <string name="samazama_sign_out_failed">Signed out on this device, but the server session could not be ended</string>
     <string name="samazama_server_save_failed">Could not save the samazama server</string>
     <string name="samazama_report_progress">Send reading progress</string>
-    <string name="samazama_report_progress_description">Books linked to Bookmeter send how far you\'ve read to samazama about a minute after your reading position changes.</string>
     <string name="samazama_progress_failed">Could not send reading progress to samazama</string>
     <string name="anki_connect_setup_warning_title">Most users do not need AnkiConnect</string>
     <string name="anki_connect_setup_warning_message">Hoshi can fetch decks and note types and create cards directly through AnkiDroid with no extra setup.\n\nAnkiConnect is intended only for users who run their own instance and understand how to configure it. Once enabled, it replaces AnkiDroid; incorrect setup will prevent Hoshi from fetching decks and note types or creating cards. Unless you know you need it, leave this switch off.</string>
