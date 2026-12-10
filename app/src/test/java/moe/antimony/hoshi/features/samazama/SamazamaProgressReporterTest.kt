@@ -39,7 +39,7 @@ class SamazamaProgressReporterTest {
         assertEquals(ListenableWorker.Result.retry(), runSamazamaProgressWork { throw java.io.IOException("offline") })
         assertEquals(
             ListenableWorker.Result.failure(),
-            runSamazamaProgressWork { throw SamazamaFunctionException("books:setCharactersRead failed: bad") },
+            runSamazamaProgressWork { throw SamazamaFunctionException("books:recordProgress failed: bad") },
         )
     }
 }

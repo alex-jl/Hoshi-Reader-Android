@@ -96,7 +96,7 @@ class SamazamaAuthTest {
         // The next refresh uses the rotated refresh token, since the old one is single use.
         server.enqueue(rotated(jwt(now + 7_200_000)))
         auth.withAccessToken { _, accessToken ->
-            if (accessToken == fresh) throw SamazamaUnauthorizedException("books:setCharactersRead")
+            if (accessToken == fresh) throw SamazamaUnauthorizedException("books:recordProgress")
         }
         assertTrue(server.takeRequest().body.readUtf8().contains("\"refreshToken\":\"refresh-2\""))
     }
@@ -111,7 +111,7 @@ class SamazamaAuthTest {
 
         auth.withAccessToken { _, accessToken ->
             attempts += accessToken
-            if (accessToken == stale) throw SamazamaUnauthorizedException("books:setCharactersRead")
+            if (accessToken == stale) throw SamazamaUnauthorizedException("books:recordProgress")
         }
 
         assertEquals(listOf(stale, fresh), attempts)

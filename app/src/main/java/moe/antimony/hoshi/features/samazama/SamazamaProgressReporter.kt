@@ -99,7 +99,7 @@ class SamazamaProgressReporter @Inject constructor(
                 alreadySent = bookmeterId?.let { auth.sentCharacters(it) },
             ) ?: return
             auth.withAccessToken { serverUrl, token ->
-                client.setCharactersRead(serverUrl, token, update.bookmeterId, update.charactersRead, update.totalCharacters)
+                client.recordCharacterProgress(serverUrl, token, update.bookmeterId, update.charactersRead, update.totalCharacters)
             }
             auth.recordSentCharacters(update.bookmeterId, update.charactersRead)
         }

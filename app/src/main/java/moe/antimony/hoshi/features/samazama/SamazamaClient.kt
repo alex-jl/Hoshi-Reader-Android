@@ -137,7 +137,8 @@ class SamazamaClient internal constructor(
     }
 
     /** Records how far into a Bookmeter book the reader is, creating the book on the server if needed. */
-    internal suspend fun setCharactersRead(
+    /** Records the reading position, in characters, of a Bookmeter book as read in Hoshi. */
+    internal suspend fun recordCharacterProgress(
         serverUrl: String,
         accessToken: String,
         bookmeterId: Long,
@@ -146,11 +147,13 @@ class SamazamaClient internal constructor(
     ) {
         mutation(
             serverUrl.toHttpUrl(),
-            "books:setCharactersRead",
+            "books:recordProgress",
             buildJsonObject {
                 put("bookmeterId", bookmeterId)
-                put("charactersRead", charactersRead)
-                put("totalCharacters", totalCharacters)
+                put("source", "hoshi")
+                put("unit", "characters")
+                put("read", charactersRead)
+                put("total", totalCharacters)
             },
             accessToken,
         )

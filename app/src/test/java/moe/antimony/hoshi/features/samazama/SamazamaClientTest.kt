@@ -120,17 +120,17 @@ class SamazamaClientTest {
     }
 
     @Test
-    fun setCharactersReadSendsBearerTokenAndNumbers() = runTest {
-        server.enqueue(MockResponse().setBody("""{"status":"success","value":3}"""))
+    fun recordCharacterProgressSendsBearerTokenAndArgs() = runTest {
+        server.enqueue(MockResponse().setBody("""{"status":"success","value":null}"""))
 
-        client.setCharactersRead(server.url("/").toString().trimEnd('/'), "token", 123456, 5000, 120000)
+        client.recordCharacterProgress(server.url("/").toString().trimEnd('/'), "token", 123456, 5000, 120000)
 
         val request = server.takeRequest()
         assertEquals("Bearer token", request.getHeader("Authorization"))
         val body = Json.parseToJsonElement(request.body.readUtf8()).jsonObject
-        assertEquals("books:setCharactersRead", body["path"]!!.jsonPrimitive.content)
+        assertEquals("books:recordProgress", body["path"]!!.jsonPrimitive.content)
         assertEquals(
-            Json.parseToJsonElement("""{"bookmeterId":123456,"charactersRead":5000,"totalCharacters":120000}"""),
+            Json.parseToJsonElement("""{"bookmeterId":123456,"source":"hoshi","unit":"characters","read":5000,"total":120000}"""),
             body["args"],
         )
     }
@@ -140,7 +140,7 @@ class SamazamaClientTest {
         server.enqueue(MockResponse().setResponseCode(401))
 
         assertThrows(SamazamaUnauthorizedException::class.java) {
-            kotlinx.coroutines.runBlocking { client.setCharactersRead(server.url("/").toString().trimEnd('/'), "t", 1, 0, 1) }
+            kotlinx.coroutines.runBlocking { client.recordCharacterProgress(server.url("/").toString().trimEnd('/'), "t", 1, 0, 1) }
         }
     }
 
