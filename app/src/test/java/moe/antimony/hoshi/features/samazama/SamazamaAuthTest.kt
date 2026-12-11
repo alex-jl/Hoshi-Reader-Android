@@ -121,7 +121,8 @@ class SamazamaAuthTest {
     fun endedSessionSignsOutAndForgetsSentPositions() = runTest {
         server.enqueue(MockResponse().setBody("""{"status":"success","value":{"kind":"noSession"}}"""))
         val auth = signedInAuth(jwt(now - 1))
-        auth.recordSentCharacters(42, 1000)
+        auth.recordSentProgress(42, SamazamaSentProgress(1000, 2000))
+        assertEquals(SamazamaSentProgress(1000, 2000), auth.sentProgress(42))
 
         try {
             auth.withAccessToken { _, _ -> }
@@ -130,6 +131,6 @@ class SamazamaAuthTest {
         }
 
         assertFalse(auth.account.first().signedIn)
-        assertNull(auth.sentCharacters(42))
+        assertNull(auth.sentProgress(42))
     }
 }

@@ -78,12 +78,20 @@ class SamazamaAuth internal constructor(
         dataStore.edit { it[reportProgressKey] = enabled }
     }
 
-    /** The furthest character position already sent for this Bookmeter book in the current session. */
-    suspend fun sentCharacters(bookmeterId: Long): Int? = dataStore.data.first()[sentCharactersKey(bookmeterId)]
+    /** The progress last sent for this Bookmeter book in the current session. */
+    internal suspend fun sentProgress(bookmeterId: Long): SamazamaSentProgress? {
+        val preferences = dataStore.data.first()
+        val read = preferences[sentCharactersKey(bookmeterId)] ?: return null
+        val total = preferences[sentTotalKey(bookmeterId)] ?: return null
+        return SamazamaSentProgress(read, total)
+    }
 
-    suspend fun recordSentCharacters(bookmeterId: Long, charactersRead: Int) {
+    internal suspend fun recordSentProgress(bookmeterId: Long, progress: SamazamaSentProgress) {
         dataStore.edit { preferences ->
-            if (preferences.signedIn()) preferences[sentCharactersKey(bookmeterId)] = charactersRead
+            if (preferences.signedIn()) {
+                preferences[sentCharactersKey(bookmeterId)] = progress.charactersRead
+                preferences[sentTotalKey(bookmeterId)] = progress.totalCharacters
+            }
         }
     }
 
@@ -194,10 +202,11 @@ class SamazamaAuth internal constructor(
         remove(accessTokenKey)
         remove(refreshTokenKey)
         remove(refreshTokenExpiresAtKey)
-        asMap().keys.filter { it.name.startsWith(SentCharactersPrefix) }.forEach { remove(it) }
+        asMap().keys.filter { it.name.startsWith(SentCharactersPrefix) || it.name.startsWith(SentTotalPrefix) }.forEach { remove(it) }
     }
 
     private fun sentCharactersKey(bookmeterId: Long) = intPreferencesKey("$SentCharactersPrefix$bookmeterId")
+    private fun sentTotalKey(bookmeterId: Long) = intPreferencesKey("$SentTotalPrefix$bookmeterId")
 
     private fun Preferences.serverUrl(): String = this[serverUrlKey] ?: DefaultSamazamaServerUrl
 
@@ -206,6 +215,9 @@ class SamazamaAuth internal constructor(
 }
 
 private const val SentCharactersPrefix = "sentCharacters:"
+private const val SentTotalPrefix = "sentTotal:"
+
+internal data class SamazamaSentProgress(val charactersRead: Int, val totalCharacters: Int)
 private const val AccessTokenRefreshMarginMillis = 60_000L
 
 /** Reads a JWT's `exp` claim in Unix milliseconds, or null if it can't be read. */

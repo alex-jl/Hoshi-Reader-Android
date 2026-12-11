@@ -34,19 +34,21 @@ internal data class SamazamaProgressUpdate(val bookmeterId: Long, val characters
 
 /**
  * Decides what to send for a book. Only books linked to Bookmeter with a known
- * length are reported, and only when the position passes the furthest one already
- * sent, so rereading earlier chapters doesn't move samazama's progress backwards.
+ * length are reported, and only when the position or length differs from what was
+ * last sent, so moving back (rereading, Mark Unread) also moves samazama's progress back.
  */
 internal fun samazamaProgressUpdate(
     bookmeterId: String?,
     totalCharacters: Int?,
     position: Int?,
-    alreadySent: Int?,
+    lastSent: SamazamaSentProgress?,
 ): SamazamaProgressUpdate? {
     val id = bookmeterId?.toLongOrNull()?.takeIf { it > 0 } ?: return null
     val total = totalCharacters?.takeIf { it > 0 } ?: return null
     val charactersRead = (position ?: return null).coerceIn(0, total)
-    if (charactersRead <= (alreadySent ?: 0)) return null
+    // An unread book that was never reported has nothing to tell samazama.
+    if (lastSent == null && charactersRead == 0) return null
+    if (lastSent == SamazamaSentProgress(charactersRead, total)) return null
     return SamazamaProgressUpdate(id, charactersRead, total)
 }
 
@@ -96,12 +98,12 @@ class SamazamaProgressReporter @Inject constructor(
                 bookmeterId = metadata.bookmeterId,
                 totalCharacters = books.loadBookInfo(bookRoot)?.characterCount ?: metadata.characterCount,
                 position = books.loadBookmark(bookRoot)?.characterCount,
-                alreadySent = bookmeterId?.let { auth.sentCharacters(it) },
+                lastSent = bookmeterId?.let { auth.sentProgress(it) },
             ) ?: return
             auth.withAccessToken { serverUrl, token ->
                 client.recordCharacterProgress(serverUrl, token, update.bookmeterId, update.charactersRead, update.totalCharacters)
             }
-            auth.recordSentCharacters(update.bookmeterId, update.charactersRead)
+            auth.recordSentProgress(update.bookmeterId, SamazamaSentProgress(update.charactersRead, update.totalCharacters))
         }
     }
 

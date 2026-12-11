@@ -9,7 +9,7 @@ Release notes before v1.3.0 are in [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md).
 
 - Boost or reduce playback volume for individual audiobooks. ([#181](https://github.com/HuangAntimony/Hoshi-Reader-Android/issues/181))
 - Link a book to its Bookmeter page from the bookshelf menu by pasting its URL or ID, then open that page with **Open in Bookmeter**. Opening a `hoshi://bookmeter/books/<id>` link opens the linked book in Hoshi Reader, or lets you pick a book without a Bookmeter link to link it to.
-- Sign in to a samazama server with Google from **Settings > Advanced > samazama**. While you're signed in, books linked to Bookmeter send how far you've read to samazama about a minute after your reading position moves past the furthest point already sent; turn this off with **Send reading progress**.
+- Sign in to a samazama server with Google from **Settings > Advanced > samazama**. While you're signed in, books linked to Bookmeter send your reading position to samazama about a minute after it changes, including when you move back or mark a book unread; turn this off with **Send reading progress**.
 
 ### Changed
 
