@@ -193,7 +193,8 @@ class EpubBookParser internal constructor(
         return EpubBook(
             title = title()?.ifBlank { null } ?: fallbackTitle?.takeIf { it.isNotBlank() } ?: root.nameWithoutExtension,
             language = language()?.ifBlank { null },
-            coverHref = selectCover(root, contentDirectoryPrefix, coverCandidates, manifest.values),
+            coverHref = selectCover(root, contentDirectoryPrefix, coverCandidates, manifest.values)
+                ?: findEpubCoverPageImage(root, chapterShells.first(), rasterDimensions),
             toc = tocItems,
             chapters = chapters,
             resources = resources,
