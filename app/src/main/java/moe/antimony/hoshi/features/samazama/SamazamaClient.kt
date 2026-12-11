@@ -136,7 +136,6 @@ class SamazamaClient internal constructor(
         }
     }
 
-    /** Records how far into a Bookmeter book the reader is, creating the book on the server if needed. */
     /** Records the reading position, in characters, of a Bookmeter book as read in Hoshi. */
     internal suspend fun recordCharacterProgress(
         serverUrl: String,
