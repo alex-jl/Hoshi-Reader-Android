@@ -199,7 +199,10 @@ Validation guidance and failure injection methods are in
   EPUB 3 `cover-image` then EPUB 2 `meta name="cover"` order; Kotlin validates
   local resources and bitmap dimensions, trying later declarations when a
   preferred cover is unusable. The existing cover-ID heuristic applies only
-  without explicit candidates; body illustrations are never promoted to covers.
+  without explicit candidates. When neither yields a usable cover,
+  `findEpubCoverPageImage` accepts the first spine document only if its body is
+  one local raster with no text, drawing or media; other body illustrations are
+  never promoted to covers.
   Parsing unwraps only lossless single-raster SVG covers and preserves complex
   SVGs when no declared bitmap is usable.
   On opening, `BookRepository.restoreCoverIfNeeded` reuses the parsed EPUB
